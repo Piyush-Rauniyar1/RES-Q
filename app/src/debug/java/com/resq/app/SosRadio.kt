@@ -63,14 +63,14 @@ class SosRadio(private val context: Context, private val durationMs: Int = 15_00
     fun refresh() {
         granted = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         try {
-            val bt = if (supported && granted) adapter else null
+            val bt = if (supported && (granted || Build.VERSION.SDK_INT < 31)) adapter else null
             enabled = bt?.isEnabled == true
             locationReady = Build.VERSION.SDK_INT >= 31 ||
                 context.getSystemService(LocationManager::class.java)?.let {
                     LocationManagerCompat.isLocationEnabled(it)
                 } == true
             canSend = enabled && bt?.bluetoothLeAdvertiser != null
-            canScan = enabled && locationReady && bt?.bluetoothLeScanner != null
+            canScan = enabled && granted && locationReady && bt?.bluetoothLeScanner != null
             when (model.mode) {
                 Mode.IDLE -> Unit
                 Mode.RECEIVING -> if (!canScan) stop("Scan unavailable or Bluetooth disabled")
@@ -147,6 +147,7 @@ class SosRadio(private val context: Context, private val durationMs: Int = 15_00
             }
         }
         cancel = { advertiser.stopAdvertising(callback) }
+        remaining = (durationMs + 999) / 1000
         deadline = clock.nowMs() + durationMs
         event("TX", "Requesting SOS ${SosFrame.extract(uuid.uuid, bytes)?.messageId}")
         advertiser.startAdvertising(settings, data, callback)

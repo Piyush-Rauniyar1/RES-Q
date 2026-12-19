@@ -9,7 +9,7 @@
  */
 package com.resq.app.ui
 
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -122,122 +122,115 @@ fun BleTestScreen(bleManager: BleManager) {
         ActivityResultContracts.StartActivityForResult()
     ) { /* result handled by capability re-check */ }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = "RESQ BLE Test",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
+        item {
+            Column {
+                Text(
+                    text = "RESQ BLE Test",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
 
-        // Capability status card.
-        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text("Device Capabilities", fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(4.dp))
-                StatusRow("BLE Supported", uiState.bleSupported)
-                StatusRow("Bluetooth On", uiState.bluetoothOn)
-                StatusRow("Advertiser", uiState.advertiserAvailable)
-                StatusRow("Permissions", permissionsGranted)
+                // Capability status card.
+                Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("Device Capabilities", fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        StatusRow("BLE Supported", uiState.bleSupported)
+                        StatusRow("Bluetooth On", uiState.bluetoothOn)
+                        StatusRow("Advertiser", uiState.advertiserAvailable)
+                        StatusRow("Permissions", permissionsGranted)
+                    }
+                }
+
+                // Permission request button.
+                if (!permissionsGranted) {
+                    Button(
+                        onClick = { if (blocked) showSettingsPrompt = true else permissionLauncher.launch(requiredPermissions) },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) { Text("Grant BLE Permissions") }
+                }
+
+                // Enable Bluetooth button.
+                if (permissionsGranted && uiState.bleSupported && !uiState.bluetoothOn) {
+                    Button(
+                        onClick = {
+                            @Suppress("DEPRECATION")
+                            btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) { Text("Enable Bluetooth") }
+                }
+
+                // Advertising controls.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { bleManager.startAdvertising() },
+                        enabled = permissionsGranted && uiState.bluetoothOn && !uiState.isAdvertising,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Start Adv") }
+                    Button(
+                        onClick = { bleManager.stopAdvertising() },
+                        enabled = uiState.isAdvertising,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Stop Adv") }
+                }
+
+                // Scanning controls.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { bleManager.startScanning() },
+                        enabled = permissionsGranted && uiState.bluetoothOn && !uiState.isScanning,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Start Scan") }
+                    Button(
+                        onClick = { bleManager.stopScanning() },
+                        enabled = uiState.isScanning,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Stop Scan") }
+                }
+
+                // Device list.
+                Text(
+                    text = "Discovered Devices (${uiState.devices.size})",
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                )
+
+                if (uiState.devices.isEmpty()) {
+                    Text(
+                        text = if (uiState.isScanning) "Scanning… waiting for RESQ peers" else "Not scanning",
+                        color = Color.Gray,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
             }
         }
-
-        // Permission request button.
-        if (!permissionsGranted) {
-            Button(
-                onClick = { if (blocked) showSettingsPrompt = true else permissionLauncher.launch(requiredPermissions) },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            ) { Text("Grant BLE Permissions") }
+        items(uiState.devices, key = { it.address }) { device ->
+            DeviceRow(device)
         }
-
-        // Enable Bluetooth button.
-        if (permissionsGranted && uiState.bleSupported && !uiState.bluetoothOn) {
-            Button(
-                onClick = {
-                    @Suppress("DEPRECATION")
-                    btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            ) { Text("Enable Bluetooth") }
-        }
-
-        // Advertising controls.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { bleManager.startAdvertising() },
-                enabled = permissionsGranted && uiState.bluetoothOn && !uiState.isAdvertising,
-                modifier = Modifier.weight(1f)
-            ) { Text("Start Adv") }
-            Button(
-                onClick = { bleManager.stopAdvertising() },
-                enabled = uiState.isAdvertising,
-                modifier = Modifier.weight(1f)
-            ) { Text("Stop Adv") }
-        }
-
-        // Scanning controls.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { bleManager.startScanning() },
-                enabled = permissionsGranted && uiState.bluetoothOn && !uiState.isScanning,
-                modifier = Modifier.weight(1f)
-            ) { Text("Start Scan") }
-            Button(
-                onClick = { bleManager.stopScanning() },
-                enabled = uiState.isScanning,
-                modifier = Modifier.weight(1f)
-            ) { Text("Stop Scan") }
-        }
-
-        // Device list.
-        Text(
-            text = "Discovered Devices (${uiState.devices.size})",
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-        )
-
-        if (uiState.devices.isEmpty()) {
+        item {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (uiState.isScanning) "Scanning… waiting for RESQ peers" else "Not scanning",
-                color = Color.Gray,
-                modifier = Modifier.padding(bottom = 8.dp)
+                text = "Event Log",
+                fontWeight = FontWeight.SemiBold
             )
+            Spacer(modifier = Modifier.height(4.dp))
         }
-
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-            items(uiState.devices, key = { it.address }) { device ->
-                DeviceRow(device)
-            }
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Event Log",
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-            items(uiState.eventLog) { entry ->
-                Text(
-                    text = entry,
-                    fontSize = 12.sp,
-                    color = Color.DarkGray,
-                    modifier = Modifier.padding(vertical = 1.dp)
-                )
-            }
+        items(uiState.eventLog) { entry ->
+            Text(
+                text = entry,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 1.dp)
+            )
         }
     }
 }

@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.resq.app.ble.BleCapability
 import com.resq.app.ble.BleDevice
 import com.resq.app.ble.BleManager
 
@@ -119,7 +118,7 @@ fun BleTestScreen(bleManager: BleManager) {
                 Text("Device Capabilities", fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(4.dp))
                 StatusRow("BLE Supported", uiState.bleSupported)
-                StatusRow("Bluetooth On", BleCapability.isAdapterEnabled(context))
+                StatusRow("Bluetooth On", uiState.bluetoothOn)
                 StatusRow("Advertiser", uiState.advertiserAvailable)
                 StatusRow("Permissions", permissionsGranted)
             }
@@ -134,7 +133,7 @@ fun BleTestScreen(bleManager: BleManager) {
         }
 
         // Enable Bluetooth button.
-        if (!BleCapability.isAdapterEnabled(context)) {
+        if (!uiState.bluetoothOn) {
             Button(
                 onClick = {
                     @Suppress("DEPRECATION")
@@ -151,7 +150,7 @@ fun BleTestScreen(bleManager: BleManager) {
         ) {
             Button(
                 onClick = { bleManager.startAdvertising() },
-                enabled = permissionsGranted && BleCapability.isAdapterEnabled(context) && !uiState.isAdvertising,
+                enabled = permissionsGranted && uiState.bluetoothOn && !uiState.isAdvertising,
                 modifier = Modifier.weight(1f)
             ) { Text("Start Adv") }
             Button(
@@ -168,7 +167,7 @@ fun BleTestScreen(bleManager: BleManager) {
         ) {
             Button(
                 onClick = { bleManager.startScanning() },
-                enabled = permissionsGranted && BleCapability.isAdapterEnabled(context) && !uiState.isScanning,
+                enabled = permissionsGranted && uiState.bluetoothOn && !uiState.isScanning,
                 modifier = Modifier.weight(1f)
             ) { Text("Start Scan") }
             Button(
@@ -273,15 +272,22 @@ private fun DeviceRow(device: BleDevice) {
                     Text(text = "lost", fontSize = 11.sp, color = Color(0xFFE65100))
                 }
             }
-            Text(
-                text = "${device.rssi} dBm",
-                fontWeight = FontWeight.SemiBold,
-                color = when {
-                    device.rssi >= -60 -> Color(0xFF2E7D32)
-                    device.rssi >= -80 -> Color(0xFFF57F17)
-                    else -> Color(0xFFC62828)
-                }
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${device.rssi} dBm",
+                    fontWeight = FontWeight.SemiBold,
+                    color = when {
+                        device.rssi >= -60 -> Color(0xFF2E7D32)
+                        device.rssi >= -80 -> Color(0xFFF57F17)
+                        else               -> Color(0xFFC62828)
+                    }
+                )
+                Text(
+                    text = "~${device.distanceLabel}",
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+            }
         }
     }
 }

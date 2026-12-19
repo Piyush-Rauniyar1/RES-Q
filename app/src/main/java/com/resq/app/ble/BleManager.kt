@@ -10,7 +10,11 @@
 package com.resq.app.ble
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
@@ -30,19 +34,46 @@ class BleManager : ViewModel() {
 
     private var advertiser: BleAdvertiser? = null
     private var scanner: BleScanner? = null
+    private var appContext: Context? = null
+
+    // Listens for Bluetooth on/off changes and updates the UI immediately.
+    private val btStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                val btOn = BleCapability.isAdapterEnabled(context)
+                _uiState.value = _uiState.value.copy(bluetoothOn = btOn)
+                // If BT turned off, reflect that advertising/scanning stopped.
+                if (!btOn) {
+                    _uiState.value = _uiState.value.copy(
+                        isAdvertising = false,
+                        isScanning = false
+                    )
+                }
+            }
+        }
+    }
 
     // Mutable map from MAC address -> BleDevice for deduplication.
     private val deviceMap = mutableMapOf<String, BleDevice>()
 
     fun init(context: Context) {
+        val ctx = context.applicationContext
         if (advertiser == null) {
-            advertiser = BleAdvertiser(context.applicationContext)
-            scanner = BleScanner(context.applicationContext)
+            appContext = ctx
+            advertiser = BleAdvertiser(ctx)
+            scanner = BleScanner(ctx)
+            // Register broadcast receiver to track Bluetooth on/off.
+            ctx.registerReceiver(
+                btStateReceiver,
+                IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
+            )
         }
-        val supported = BleCapability.isBleSupported(context)
-        val advertiserAvailable = BleCapability.isAdvertiserAvailable(context)
+        val supported = BleCapability.isBleSupported(ctx)
+        val btOn = BleCapability.isAdapterEnabled(ctx)
+        val advertiserAvailable = BleCapability.isAdvertiserAvailable(ctx)
         _uiState.value = _uiState.value.copy(
             bleSupported = supported,
+            bluetoothOn = btOn,
             advertiserAvailable = advertiserAvailable
         )
         // Periodically mark stale devices.
@@ -128,5 +159,8 @@ class BleManager : ViewModel() {
         super.onCleared()
         advertiser?.stopAdvertising {}
         scanner?.stopScanning {}
+        appContext?.let {
+            try { it.unregisterReceiver(btStateReceiver) } catch (_: Exception) {}
+        }
     }
 }

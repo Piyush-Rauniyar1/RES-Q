@@ -14,4 +14,26 @@ data class BleDevice(
     val rssi: Int,
     val lastSeenMs: Long,
     val isStale: Boolean = false
-)
+) {
+    /**
+     * Rough distance estimate in metres using the log-distance path-loss model.
+     * txPower = -59 dBm (typical BLE signal at 1 m), n = 2.0 (open space).
+     * Accuracy: ±2–5 m indoors. Use as a guide, not GPS precision.
+     */
+    val distanceMetres: Double
+        get() {
+            val txPower = -59
+            val n = 2.0
+            return Math.pow(10.0, (txPower - rssi) / (10.0 * n))
+        }
+
+    val distanceLabel: String
+        get() {
+            val d = distanceMetres
+            return when {
+                d < 1.0  -> "< 1 m"
+                d < 10.0 -> "%.1f m".format(d)
+                else     -> "%.0f m".format(d)
+            }
+        }
+}

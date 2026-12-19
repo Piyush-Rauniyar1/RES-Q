@@ -11,8 +11,9 @@ package com.resq.app.ble
 data class BleUiState(
     val isAdvertising: Boolean = false,
     val isScanning: Boolean = false,
-    val bleSupported: Boolean = true,
-    val advertiserAvailable: Boolean = true,
+    val bleSupported: Boolean = false,       // false until init() runs
+    val bluetoothOn: Boolean = false,        // false until init() runs — avoids false positives
+    val advertiserAvailable: Boolean = false,
     val devices: List<BleDevice> = emptyList(),
     val eventLog: List<String> = emptyList(),
     val errorMessage: String? = null

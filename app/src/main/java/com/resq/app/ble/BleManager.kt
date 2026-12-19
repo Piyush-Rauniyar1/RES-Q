@@ -9,7 +9,6 @@
  */
 package com.resq.app.ble
 
-import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -40,15 +39,8 @@ class BleManager : ViewModel() {
     private val btStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
-                val btOn = BleCapability.isAdapterEnabled(context)
-                _uiState.value = _uiState.value.copy(bluetoothOn = btOn)
-                // If BT turned off, reflect that advertising/scanning stopped.
-                if (!btOn) {
-                    _uiState.value = _uiState.value.copy(
-                        isAdvertising = false,
-                        isScanning = false
-                    )
-                }
+                init(context)
+                if (!_uiState.value.bluetoothOn) stopAll()
             }
         }
     }
@@ -58,7 +50,8 @@ class BleManager : ViewModel() {
 
     fun init(context: Context) {
         val ctx = context.applicationContext
-        if (advertiser == null) {
+        val firstVisit = appContext == null
+        if (firstVisit) {
             appContext = ctx
             advertiser = BleAdvertiser(ctx)
             scanner = BleScanner(ctx)
@@ -70,12 +63,18 @@ class BleManager : ViewModel() {
         }
         val supported = BleCapability.isBleSupported(ctx)
         val btOn = BleCapability.isAdapterEnabled(ctx)
-        val advertiserAvailable = BleCapability.isAdvertiserAvailable(ctx)
+        val advertiserAvailable = btOn && try {
+            BleCapability.isAdvertiserAvailable(ctx)
+        } catch (error: SecurityException) {
+            addEvent("Bluetooth permission required")
+            false
+        }
         _uiState.value = _uiState.value.copy(
             bleSupported = supported,
             bluetoothOn = btOn,
             advertiserAvailable = advertiserAvailable
         )
+        if (!firstVisit) return
         // Periodically mark stale devices.
         viewModelScope.launch {
             while (true) {
@@ -85,33 +84,52 @@ class BleManager : ViewModel() {
         }
     }
 
-    @SuppressLint("MissingPermission")
-    fun startAdvertising() {
-        advertiser?.startAdvertising { event -> addEvent(event) }
-        _uiState.value = _uiState.value.copy(isAdvertising = advertiser?.isAdvertising == true)
+    private fun radio(action: () -> Unit) {
+        try {
+            action()
+        } catch (error: RuntimeException) {
+            addEvent("Check Bluetooth and permissions: ${error.javaClass.simpleName}")
+        }
     }
 
-    @SuppressLint("MissingPermission")
+    fun startAdvertising() {
+        if (_uiState.value.isAdvertising) return
+        val current = advertiser ?: return
+        radio {
+            current.startAdvertising { if (current === advertiser) addEvent(it) }
+            _uiState.value = _uiState.value.copy(isAdvertising = current.isAdvertising)
+        }
+    }
+
     fun stopAdvertising() {
-        advertiser?.stopAdvertising { event -> addEvent(event) }
+        val current = advertiser ?: return
+        advertiser = appContext?.let(::BleAdvertiser)
+        radio { current.stopAdvertising(::addEvent) }
         _uiState.value = _uiState.value.copy(isAdvertising = false)
     }
 
-    @SuppressLint("MissingPermission")
     fun startScanning() {
-        scanner?.startScanning(
-            onDeviceFound = { address, name, rssi ->
-                onDeviceFound(address, name, rssi)
-            },
-            onEvent = { event -> addEvent(event) }
-        )
-        _uiState.value = _uiState.value.copy(isScanning = scanner?.isScanning == true)
+        if (_uiState.value.isScanning) return
+        val current = scanner ?: return
+        radio {
+            current.startScanning(
+                { address, name, rssi -> if (current === scanner) onDeviceFound(address, name, rssi) },
+                { if (current === scanner) addEvent(it) }
+            )
+            _uiState.value = _uiState.value.copy(isScanning = current.isScanning)
+        }
     }
 
-    @SuppressLint("MissingPermission")
     fun stopScanning() {
-        scanner?.stopScanning { event -> addEvent(event) }
+        val current = scanner ?: return
+        scanner = appContext?.let(::BleScanner)
+        radio { current.stopScanning(::addEvent) }
         _uiState.value = _uiState.value.copy(isScanning = false)
+    }
+
+    fun stopAll() {
+        stopAdvertising()
+        stopScanning()
     }
 
     private fun onDeviceFound(address: String, name: String?, rssi: Int) {
@@ -157,8 +175,7 @@ class BleManager : ViewModel() {
 
     override fun onCleared() {
         super.onCleared()
-        advertiser?.stopAdvertising {}
-        scanner?.stopScanning {}
+        stopAll()
         appContext?.let {
             try { it.unregisterReceiver(btStateReceiver) } catch (_: Exception) {}
         }

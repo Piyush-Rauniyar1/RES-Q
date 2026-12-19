@@ -44,11 +44,13 @@ class BleAdvertiser(private val context: Context) {
 
         advertiseCallback = object : AdvertiseCallback() {
             override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
-                Log.d(tag, "Advertising started")
+                if (advertiseCallback !== this) return
                 onEvent("Advertising started")
             }
 
             override fun onStartFailure(errorCode: Int) {
+                if (advertiseCallback !== this) return
+                advertiseCallback = null
                 val reason = when (errorCode) {
                     ADVERTISE_FAILED_ALREADY_STARTED -> "Already started"
                     ADVERTISE_FAILED_DATA_TOO_LARGE -> "Data too large (>31 bytes)"
@@ -62,7 +64,12 @@ class BleAdvertiser(private val context: Context) {
             }
         }
 
-        advertiser.startAdvertising(settings, data, advertiseCallback!!)
+        try {
+            advertiser.startAdvertising(settings, data, advertiseCallback!!)
+        } catch (error: SecurityException) {
+            advertiseCallback = null
+            onEvent("Advertising permission denied")
+        }
     }
 
     fun stopAdvertising(onEvent: (String) -> Unit) {
@@ -70,9 +77,13 @@ class BleAdvertiser(private val context: Context) {
         val advertiser = manager?.adapter?.bluetoothLeAdvertiser
         val cb = advertiseCallback
         if (advertiser != null && cb != null) {
-            advertiser.stopAdvertising(cb)
             advertiseCallback = null
-            onEvent("Advertising stopped")
+            try {
+                advertiser.stopAdvertising(cb)
+                onEvent("Advertising stopped")
+            } catch (error: SecurityException) {
+                onEvent("Permission revoked • unable to confirm advertiser stop")
+            }
         }
     }
 

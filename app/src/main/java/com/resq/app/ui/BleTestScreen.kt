@@ -9,6 +9,10 @@
  */
 package com.resq.app.ui
 
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -60,20 +64,38 @@ fun BleTestScreen(bleManager: BleManager) {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         })
     }
+    var blocked by rememberSaveable { mutableStateOf(false) }
     var showSettingsPrompt by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        permissionsGranted = results.values.all { it }
+        permissionsGranted = results.isNotEmpty() && results.values.all { it }
+        blocked = results.any { (key, granted) ->
+            !granted && (context as? android.app.Activity)?.shouldShowRequestPermissionRationale(key) != true
+        }
+        bleManager.init(context)
         if (!permissionsGranted) {
             showSettingsPrompt = true
         }
     }
 
-    // Initialize BleManager once context is available.
-    LaunchedEffect(Unit) {
-        bleManager.init(context)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, bleManager) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionsGranted = requiredPermissions.all {
+                    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+                }
+                bleManager.init(context)
+            }
+            if (event == Lifecycle.Event.ON_PAUSE) bleManager.stopAll()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            bleManager.stopAll()
+        }
     }
 
     if (showSettingsPrompt) {
@@ -127,13 +149,13 @@ fun BleTestScreen(bleManager: BleManager) {
         // Permission request button.
         if (!permissionsGranted) {
             Button(
-                onClick = { permissionLauncher.launch(requiredPermissions) },
+                onClick = { if (blocked) showSettingsPrompt = true else permissionLauncher.launch(requiredPermissions) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             ) { Text("Grant BLE Permissions") }
         }
 
         // Enable Bluetooth button.
-        if (!uiState.bluetoothOn) {
+        if (permissionsGranted && uiState.bleSupported && !uiState.bluetoothOn) {
             Button(
                 onClick = {
                     @Suppress("DEPRECATION")
@@ -283,7 +305,7 @@ private fun DeviceRow(device: BleDevice) {
                     }
                 )
                 Text(
-                    text = "~${device.distanceLabel}",
+                    text = "Uncalibrated estimate ~${device.distanceLabel}",
                     fontSize = 12.sp,
                     color = Color.Gray
                 )

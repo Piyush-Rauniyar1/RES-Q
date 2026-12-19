@@ -44,18 +44,23 @@ class BleScanner(private val context: Context) {
 
         scanCallback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
-                val device = result.device
-                onDeviceFound(device.address, device.name, result.rssi)
-            }
-
-            override fun onBatchScanResults(results: List<ScanResult>) {
-                for (result in results) {
+                if (scanCallback !== this) return
+                try {
                     val device = result.device
                     onDeviceFound(device.address, device.name, result.rssi)
+                } catch (error: SecurityException) {
+                    onEvent("Device access permission revoked")
+                    stopScanning(onEvent)
                 }
             }
 
+            override fun onBatchScanResults(results: List<ScanResult>) {
+                results.forEach { onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, it) }
+            }
+
             override fun onScanFailed(errorCode: Int) {
+                if (scanCallback !== this) return
+                scanCallback = null
                 val reason = when (errorCode) {
                     SCAN_FAILED_ALREADY_STARTED -> "Already started"
                     SCAN_FAILED_APPLICATION_REGISTRATION_FAILED -> "App registration failed"
@@ -68,18 +73,24 @@ class BleScanner(private val context: Context) {
             }
         }
 
-        scanner.startScan(listOf(filter), settings, scanCallback!!)
-        onEvent("Scanning started (UUID filter active)")
+        try {
+            scanner.startScan(listOf(filter), settings, scanCallback!!)
+            onEvent("Scanning started (UUID filter active)")
+        } catch (error: SecurityException) {
+            scanCallback = null
+            onEvent("Scan permission denied")
+        }
     }
 
     fun stopScanning(onEvent: (String) -> Unit) {
-        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-        val scanner = manager?.adapter?.bluetoothLeScanner
-        val cb = scanCallback
-        if (scanner != null && cb != null) {
-            scanner.stopScan(cb)
-            scanCallback = null
+        val cb = scanCallback ?: return
+        scanCallback = null
+        try {
+            val manager = context.getSystemService(BluetoothManager::class.java)
+            manager?.adapter?.bluetoothLeScanner?.stopScan(cb)
             onEvent("Scanning stopped")
+        } catch (error: SecurityException) {
+            onEvent("Permission revoked • unable to confirm scan stop")
         }
     }
 

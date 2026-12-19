@@ -96,7 +96,12 @@ class BleManager : ViewModel() {
         if (_uiState.value.isAdvertising) return
         val current = advertiser ?: return
         radio {
-            current.startAdvertising { if (current === advertiser) addEvent(it) }
+            current.startAdvertising {
+                if (current === advertiser) {
+                    _uiState.value = _uiState.value.copy(isAdvertising = current.isAdvertising)
+                    addEvent(it)
+                }
+            }
             _uiState.value = _uiState.value.copy(isAdvertising = current.isAdvertising)
         }
     }
@@ -114,7 +119,12 @@ class BleManager : ViewModel() {
         radio {
             current.startScanning(
                 { address, name, rssi -> if (current === scanner) onDeviceFound(address, name, rssi) },
-                { if (current === scanner) addEvent(it) }
+                { event ->
+                    if (current === scanner) {
+                        _uiState.value = _uiState.value.copy(isScanning = current.isScanning)
+                        addEvent(event)
+                    }
+                }
             )
             _uiState.value = _uiState.value.copy(isScanning = current.isScanning)
         }
@@ -133,6 +143,9 @@ class BleManager : ViewModel() {
     }
 
     private fun onDeviceFound(address: String, name: String?, rssi: Int) {
+        if (address !in deviceMap && deviceMap.size >= 100) {
+            deviceMap.minByOrNull { it.value.lastSeenMs }?.let { deviceMap.remove(it.key) }
+        }
         val now = System.currentTimeMillis()
         deviceMap[address] = BleDevice(
             address = address,

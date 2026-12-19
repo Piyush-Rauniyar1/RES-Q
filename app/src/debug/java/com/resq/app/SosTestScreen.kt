@@ -2,7 +2,7 @@ package com.resq.app
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.*
 import com.resq.app.ble.BleConstants
@@ -66,20 +66,23 @@ fun SosTestScreen(radio: SosRadio) {
             Panel("Legacy BLE • 128-bit service data") {
                 Text("BLE supported: ${radio.supported} • Permissions: ${if (radio.granted) "granted" else "required"}")
                 if (!radio.granted && radio.supported) {
+                    if (android.os.Build.VERSION.SDK_INT < 31) Text("Location access is needed only for scanning.")
                     if (!blocked) Button({ request.launch(radio.permissions) }) { Text("Grant test permissions") }
                     else Text("Permission denied. Allow access in app settings.")
                     TextButton({
                         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:${context.packageName}")))
+                            "package:${context.packageName}".toUri()))
                     }) { Text("App settings") }
-                } else if (radio.supported) {
+                }
+                if (radio.supported && (radio.granted || android.os.Build.VERSION.SDK_INT < 31)) {
                     Text("Bluetooth: ${if (radio.enabled) "on" else "off"}")
                     if (!radio.enabled) TextButton({ context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
                         Text("Bluetooth settings")
                     }
                     if (!radio.locationReady) Text("Turn on Location services to scan on this Android version.")
                     Text("Advertiser available: ${radio.canSend} • Scanner available: ${radio.canScan}")
-                } else Text("BLE unavailable on this device")
+                } else if (!radio.supported) Text("BLE unavailable on this device")
+                else Text("Bluetooth, advertiser and scanner checks pending permission")
             }
             Panel("Sender") {
                 Button({ radio.start(false) }, enabled = idle && radio.canSend) { Text("Send Test SOS") }

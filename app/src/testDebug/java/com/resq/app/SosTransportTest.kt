@@ -75,4 +75,29 @@ class SosTransportTest {
         assertNull(model.accept(scan, uuid, frame, -80, "now"))
         assertEquals(Mode.IDLE, model.mode)
     }
+
+    @Test fun onlyLocalDeliveriesReachStorage() {
+        val token = model.begin(true)!!
+        val saved = mutableListOf<ByteArray>()
+        fun offer(data: ByteArray, service: UUID = uuid) {
+            model.accept(token, service, data, -60, "now") { saved.add(it) }
+        }
+        offer(frame, UUID(0, 0))
+        offer(byteArrayOf())
+        offer(frame.clone().apply { this[lastIndex] = (last().toInt() xor 1).toByte() })
+        assertTrue(saved.isEmpty())
+        offer(frame)
+        offer(frame)
+        val limit = PacketCodec().encode(
+            Packet(PacketCodec.VERSION, PacketType.SOS, 43, RelayConfig().hopLimit, SosCategory.OTHER, 1, 0)
+        )
+        offer(limit)
+        model.stop(token)
+        offer(SosFrame.create(44))
+        assertEquals(2, saved.size)
+        assertArrayEquals(frame, saved.first())
+        assertNotSame(frame, saved.first())
+        assertArrayEquals(limit, saved.last())
+        assertFalse(model.received!!.eligible)
+    }
 }

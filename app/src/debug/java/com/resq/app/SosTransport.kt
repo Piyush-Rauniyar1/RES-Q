@@ -77,7 +77,14 @@ class SosTransport(clock: Clock, private val nextId: () -> Int = { Random.nextIn
         session++
     }
 
-    fun accept(token: Long, uuid: UUID?, bytes: ByteArray?, rssi: Int, time: String): String? {
+    fun accept(
+        token: Long,
+        uuid: UUID?,
+        bytes: ByteArray?,
+        rssi: Int,
+        time: String,
+        onDelivered: (ByteArray) -> Unit = {},
+    ): String? {
         if (session != token || mode != Mode.RECEIVING) return null
         if (uuid != BleConstants.TEST_UUID) return null
         if (bytes == null || SosFrame.extract(uuid, bytes) == null) {
@@ -98,6 +105,7 @@ class SosTransport(clock: Clock, private val nextId: () -> Int = { Random.nextIn
                 val packet = requireNotNull(decision.local)
                 received = Reception(packet, rssi, time, decision is RelayDecision.Forward)
                 delivered++
+                onDelivered(bytes.copyOf())
                 return "Delivered SOS ${packet.messageId} • CRC valid"
             }
         }

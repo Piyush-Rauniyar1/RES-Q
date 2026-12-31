@@ -14,10 +14,48 @@ import androidx.core.location.LocationManagerCompat
 import com.resq.app.ble.BleCapability
 import com.resq.app.ble.BleConstants
 import com.resq.engine.Clock
+import com.resq.app.storage.MessageRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private fun timestamp() = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+
+// Process lifetime, like the database. Never retain an activity or radio session.
+private object ReceiptWriter {
+    private data class Receipt(val context: Context, val frame: ByteArray, val timeMs: Long)
+    private val queue = Channel<Receipt>(capacity = 64)
+
+    init {
+        CoroutineScope(Dispatchers.IO).launch {
+            var repository: MessageRepository? = null
+            try {
+                for (receipt in queue) {
+                    try {
+                        val store = repository ?: MessageRepository(receipt.context).also { repository = it }
+                        store.insert(receipt.frame, receipt.timeMs)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Log.e("RESQ_STORAGE", "Receipt write failed: ${error.javaClass.simpleName}")
+                    }
+                }
+            } finally {
+                repository?.close()
+            }
+        }
+    }
+
+    fun enqueue(context: Context, frame: ByteArray, timeMs: Long) {
+        if (queue.trySend(Receipt(context.applicationContext, frame, timeMs)).isFailure) {
+            Log.w("RESQ_STORAGE", "Queue full, receipt was not saved")
+        }
+    }
+}
 
 @SuppressLint("MissingPermission") // Recheck permissions before each start and handle revocation.
 class SosRadio(private val context: Context, private val durationMs: Int = 15_000) {
@@ -161,7 +199,10 @@ class SosRadio(private val context: Context, private val durationMs: Int = 15_00
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 if (token != model.session) return
                 val bytes = result.scanRecord?.getServiceData(uuid) ?: return
-                model.accept(token, uuid.uuid, bytes, result.rssi, timestamp())?.let { event("RX", it) }
+                val receivedAtMs = System.currentTimeMillis()
+                model.accept(token, uuid.uuid, bytes, result.rssi, timestamp()) { frame ->
+                    ReceiptWriter.enqueue(context, frame, receivedAtMs)
+                }?.let { event("RX", it) }
             }
 
             override fun onBatchScanResults(results: MutableList<ScanResult>) {

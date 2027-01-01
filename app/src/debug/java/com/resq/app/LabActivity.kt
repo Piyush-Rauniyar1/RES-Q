@@ -11,7 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
-import com.resq.app.ui.onboarding.WelcomeScreen
+import com.resq.app.ui.onboarding.OnboardingFlow
 import com.resq.app.ui.ResqApp
 import com.resq.app.ui.theme.RESQTheme
 
@@ -38,15 +38,15 @@ class LabActivity : ComponentActivity() {
                             bars.isAppearanceLightNavigationBars = previousNavigation
                         }
                     }
-                    WelcomeScreen(
-                        onGetStarted = { previewStart = true },
-                        onExploreOffline = { previewStart = false }
+                    OnboardingFlow(
+                        onReviewPermission = { previewStart = true },
+                        onContinueOffline = { previewStart = false }
                     )
                     previewStart?.let { start ->
                         AlertDialog(
                             onDismissRequest = { previewStart = null },
                             title = {
-                                Text(stringResource(if (start) R.string.onboarding_start else R.string.onboarding_offline))
+                                Text(stringResource(if (start) R.string.access_review else R.string.onboarding_offline))
                             },
                             text = {
                                 val message = if (start) R.string.onboarding_start_preview

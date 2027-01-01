@@ -40,6 +40,10 @@ internal object OnboardingStyle {
     val tag = style(11, 15, FontWeight.Bold)
     val caption = style(13, 20, FontWeight.SemiBold)
     val heading = style(37, 43, FontWeight.Bold).copy(letterSpacing = (-0.03).em)
+    val accessHeading = heading.copy(fontSize = 36.sp)
+    val header = style(20, 27, FontWeight.Bold)
+    val infoTitle = style(17, 23, FontWeight.Bold)
+    val infoDetail = style(14, 19, FontWeight.Normal)
     val body = style(14, 21, FontWeight.Normal)
     val action = style(16, 22, FontWeight.SemiBold)
 }

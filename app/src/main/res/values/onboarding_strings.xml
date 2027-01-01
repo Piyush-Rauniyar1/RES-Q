@@ -1,0 +1,16 @@
+<resources>
+    <string name="onboarding_prototype">PROTOTYPE</string>
+    <string name="onboarding_sos">SOS</string>
+    <string name="onboarding_relay">Relay</string>
+    <string name="onboarding_receiver">Receiver</string>
+    <string name="onboarding_illustration">A phone sends an SOS across hills through a relay phone to a receiver.</string>
+    <string name="onboarding_title">Send an SOS\nwithout internet</string>
+    <string name="onboarding_description">Nearby phones running RESQ can pass your alert from phone to phone over Bluetooth.</string>
+    <string name="onboarding_disclaimer">Delivery depends on nearby devices. Contact emergency services directly when possible.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_offline">Explore offline</string>
+    <string name="onboarding_start_preview">This preview ends before Bluetooth access. No permissions have been requested.</string>
+    <string name="onboarding_offline_preview">Offline exploration is outside this Welcome preview. Bluetooth settings are unchanged.</string>
+    <string name="onboarding_lab">Open test lab</string>
+    <string name="onboarding_return">Back to Welcome</string>
+</resources>

@@ -9,8 +9,19 @@
     <string name="onboarding_disclaimer">Delivery depends on nearby devices. Contact emergency services directly when possible.</string>
     <string name="onboarding_start">Get started</string>
     <string name="onboarding_offline">Explore offline</string>
-    <string name="onboarding_start_preview">This preview ends before Bluetooth access. No permissions have been requested.</string>
-    <string name="onboarding_offline_preview">Offline exploration is outside this Welcome preview. Bluetooth settings are unchanged.</string>
+    <string name="onboarding_start_preview">This preview ends before Nearby devices. No permissions have been requested.</string>
+    <string name="onboarding_offline_preview">Offline exploration is outside this preview. Bluetooth settings are unchanged.</string>
     <string name="onboarding_lab">Open test lab</string>
-    <string name="onboarding_return">Back to Welcome</string>
+    <string name="onboarding_return">Go back</string>
+    <string name="access_back">Back</string>
+    <string name="access_header">Bluetooth access</string>
+    <string name="access_title">Connect with\nnearby phones</string>
+    <string name="access_description">Allow nearby device access so RESQ can use Bluetooth Low Energy.</string>
+    <string name="access_receive">Receive alerts</string>
+    <string name="access_receive_detail">Scan for nearby SOS broadcasts.</string>
+    <string name="access_relay">Send and relay</string>
+    <string name="access_relay_detail">Share your SOS and pass on alerts.</string>
+    <string name="access_settings">You can change this permission later in Android settings.</string>
+    <string name="access_review">Review permission</string>
+    <string name="access_skip">Continue without Bluetooth</string>
 </resources>

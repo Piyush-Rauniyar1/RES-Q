@@ -16,13 +16,18 @@ import androidx.compose.ui.unit.dp
 import com.resq.app.ui.onboarding.OnboardingStyle
 
 @Composable
-internal fun OnboardingButton(@StringRes label: Int, primary: Boolean, onClick: () -> Unit) {
+internal fun OnboardingButton(
+    @StringRes label: Int,
+    primary: Boolean,
+    onClick: () -> Unit,
+    containerColor: Color = if (primary) OnboardingStyle.primary else Color.White
+) {
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) OnboardingStyle.primary else Color.White,
+            containerColor = containerColor,
             contentColor = if (primary) Color.White else OnboardingStyle.primary
         )
     ) {

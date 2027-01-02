@@ -10,29 +10,49 @@ import androidx.compose.runtime.setValue
 private enum class Step { Welcome, BluetoothAccess, NearbyDevices }
 
 @Composable
-internal fun OnboardingFlow(onComplete: () -> Unit, onContinueOffline: () -> Unit) {
+internal fun OnboardingFlow(onComplete: () -> Unit, onViewSavedActivity: () -> Unit) {
     var step by rememberSaveable { mutableStateOf(Step.Welcome) }
+    // Keep the originating step so Back works from all three offline entry points.
+    var unavailable by rememberSaveable { mutableStateOf(false) }
+    val openOffline = { unavailable = true }
     val back = {
         step = when (step) {
             Step.NearbyDevices -> Step.BluetoothAccess
             else -> Step.Welcome
         }
     }
-    BackHandler(enabled = step != Step.Welcome, onBack = back)
+    BackHandler(enabled = unavailable || step != Step.Welcome) {
+        if (unavailable) unavailable = false else back()
+    }
+    if (unavailable) {
+        BluetoothUnavailableScreen(
+            onBack = { unavailable = false },
+            onViewSavedActivity = onViewSavedActivity,
+            onReviewAccess = {
+                step = Step.BluetoothAccess
+                unavailable = false
+            },
+            onBackToIntroduction = {
+                step = Step.Welcome
+                unavailable = false
+            }
+        )
+        return
+    }
     when (step) {
         Step.Welcome -> WelcomeScreen(
             onGetStarted = { step = Step.BluetoothAccess },
-            onExploreOffline = onContinueOffline
+            onExploreOffline = openOffline
         )
         Step.BluetoothAccess -> BluetoothAccessScreen(
             onBack = back,
             onReviewPermission = { step = Step.NearbyDevices },
-            onContinueOffline = onContinueOffline
+            onContinueOffline = openOffline
         )
         Step.NearbyDevices -> NearbyDevicesScreen(
             onBack = back,
             onAllow = onComplete,
-            onDeny = onContinueOffline
+            onDeny = openOffline
         )
     }
 }

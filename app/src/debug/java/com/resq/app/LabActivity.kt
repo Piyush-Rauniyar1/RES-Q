@@ -24,7 +24,7 @@ class LabActivity : ComponentActivity() {
             RESQTheme {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 var welcome by rememberSaveable { mutableStateOf(true) }
-                var previewStart by rememberSaveable { mutableStateOf<Boolean?>(null) }
+                var previewComplete by rememberSaveable { mutableStateOf<Boolean?>(null) }
                 BackHandler(enabled = !welcome) { welcome = true }
                 if (welcome) {
                     DisposableEffect(Unit) {
@@ -39,28 +39,28 @@ class LabActivity : ComponentActivity() {
                         }
                     }
                     OnboardingFlow(
-                        onReviewPermission = { previewStart = true },
-                        onContinueOffline = { previewStart = false }
+                        onComplete = { previewComplete = true },
+                        onContinueOffline = { previewComplete = false }
                     )
-                    previewStart?.let { start ->
+                    previewComplete?.let { complete ->
                         AlertDialog(
-                            onDismissRequest = { previewStart = null },
+                            onDismissRequest = { previewComplete = null },
                             title = {
-                                Text(stringResource(if (start) R.string.access_review else R.string.onboarding_offline))
+                                Text(stringResource(if (complete) R.string.nearby_complete else R.string.onboarding_offline))
                             },
                             text = {
-                                val message = if (start) R.string.onboarding_start_preview
+                                val message = if (complete) R.string.nearby_complete_detail
                                 else R.string.onboarding_offline_preview
                                 Text(stringResource(message))
                             },
                             confirmButton = {
                                 TextButton(onClick = {
-                                    previewStart = null
+                                    previewComplete = null
                                     welcome = false
                                 }) { Text(stringResource(R.string.onboarding_lab)) }
                             },
                             dismissButton = {
-                                TextButton(onClick = { previewStart = null }) {
+                                TextButton(onClick = { previewComplete = null }) {
                                     Text(stringResource(R.string.onboarding_return))
                                 }
                             }

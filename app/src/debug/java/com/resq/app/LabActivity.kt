@@ -40,17 +40,17 @@ class LabActivity : ComponentActivity() {
                     }
                     OnboardingFlow(
                         onComplete = { previewComplete = true },
-                        onContinueOffline = { previewComplete = false }
+                        onViewSavedActivity = { previewComplete = false }
                     )
                     previewComplete?.let { complete ->
                         AlertDialog(
                             onDismissRequest = { previewComplete = null },
                             title = {
-                                Text(stringResource(if (complete) R.string.nearby_complete else R.string.onboarding_offline))
+                                Text(stringResource(if (complete) R.string.nearby_complete else R.string.unavailable_activity))
                             },
                             text = {
                                 val message = if (complete) R.string.nearby_complete_detail
-                                else R.string.onboarding_offline_preview
+                                else R.string.unavailable_activity_preview
                                 Text(stringResource(message))
                             },
                             confirmButton = {

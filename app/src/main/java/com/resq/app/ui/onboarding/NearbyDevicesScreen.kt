@@ -1,5 +1,6 @@
 package com.resq.app.ui.onboarding
 
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -53,10 +54,10 @@ fun NearbyDevicesScreen(
                         Text(stringResource(R.string.nearby_disclosure), color = Style.primary, style = Style.tag)
                     }
                     Spacer(Modifier.height(40.dp))
-                    SimulatedPrompt(onAllow, onDeny)
+                    AccessPrompt(onAllow, onDeny)
                     Spacer(Modifier.height(36.dp))
                     Text(
-                        stringResource(R.string.nearby_explanation),
+                        stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.nearby_explanation else R.string.legacy_explanation),
                         Modifier.padding(horizontal = 4.dp), color = Style.muted, style = Style.body
                     )
                 }
@@ -66,7 +67,7 @@ fun NearbyDevicesScreen(
 }
 
 @Composable
-private fun SimulatedPrompt(onAllow: () -> Unit, onDeny: () -> Unit) {
+private fun AccessPrompt(onAllow: () -> Unit, onDeny: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp))
             .padding(top = 30.dp, bottom = 34.dp),
@@ -75,7 +76,7 @@ private fun SimulatedPrompt(onAllow: () -> Unit, onDeny: () -> Unit) {
         Image(painterResource(R.drawable.ic_nearby_bluetooth), null, Modifier.size(46.dp))
         Spacer(Modifier.height(25.dp))
         Text(
-            stringResource(R.string.nearby_question),
+            stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.nearby_question else R.string.legacy_question),
             Modifier.padding(horizontal = 20.dp).semantics { heading() },
             style = Style.promptQuestion, textAlign = TextAlign.Center
         )

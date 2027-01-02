@@ -1,5 +1,6 @@
 package com.resq.app.ui.onboarding
 
+import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -50,7 +51,7 @@ fun BluetoothAccessScreen(
                         )
                         Spacer(Modifier.height(27.dp))
                         Text(
-                            stringResource(R.string.access_description),
+                            stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.access_description else R.string.access_legacy),
                             Modifier.padding(horizontal = 4.dp), color = Style.muted, style = Style.body
                         )
                         Spacer(Modifier.height(40.dp))

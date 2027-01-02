@@ -1,5 +1,6 @@
 package com.resq.app.ui.onboarding
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,11 +11,12 @@ import androidx.compose.runtime.setValue
 private enum class Step { Welcome, BluetoothAccess, NearbyDevices }
 
 @Composable
-internal fun OnboardingFlow(onComplete: () -> Unit, onViewSavedActivity: () -> Unit) {
+internal fun OnboardingFlow(activity: Activity, onComplete: () -> Unit, onViewSavedActivity: () -> Unit) {
     var step by rememberSaveable { mutableStateOf(Step.Welcome) }
     // Keep the originating step so Back works from all three offline entry points.
     var unavailable by rememberSaveable { mutableStateOf(false) }
     val openOffline = { unavailable = true }
+    val requestAccess = rememberBluetoothRequest(activity, onComplete, openOffline)
     val back = {
         step = when (step) {
             Step.NearbyDevices -> Step.BluetoothAccess
@@ -51,7 +53,7 @@ internal fun OnboardingFlow(onComplete: () -> Unit, onViewSavedActivity: () -> U
         )
         Step.NearbyDevices -> NearbyDevicesScreen(
             onBack = back,
-            onAllow = onComplete,
+            onAllow = requestAccess,
             onDeny = openOffline
         )
     }

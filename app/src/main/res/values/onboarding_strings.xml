@@ -9,7 +9,7 @@
     <string name="onboarding_disclaimer">Delivery depends on nearby devices. Contact emergency services directly when possible.</string>
     <string name="onboarding_start">Get started</string>
     <string name="onboarding_offline">Explore offline</string>
-    <string name="onboarding_start_preview">This preview ends before Nearby devices. No permissions have been requested.</string>
+    <string name="nearby_complete_detail">No permissions were requested. You can return to the preview or open the test lab.</string>
     <string name="onboarding_offline_preview">Offline exploration is outside this preview. Bluetooth settings are unchanged.</string>
     <string name="onboarding_lab">Open test lab</string>
     <string name="onboarding_return">Go back</string>
@@ -24,4 +24,11 @@
     <string name="access_settings">You can change this permission later in Android settings.</string>
     <string name="access_review">Review permission</string>
     <string name="access_skip">Continue without Bluetooth</string>
+    <string name="nearby_header">Nearby devices</string>
+    <string name="nearby_disclosure">SIMULATED PROMPT</string>
+    <string name="nearby_question">Allow RESQ to find and\nconnect to nearby devices?</string>
+    <string name="nearby_allow">Allow</string>
+    <string name="nearby_deny">Don’t allow</string>
+    <string name="nearby_explanation">This preview won’t change your phone’s Bluetooth settings.</string>
+    <string name="nearby_complete">Preview complete</string>
 </resources>

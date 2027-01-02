@@ -45,5 +45,7 @@ internal object OnboardingStyle {
     val infoTitle = style(17, 23, FontWeight.Bold)
     val infoDetail = style(14, 19, FontWeight.Normal)
     val body = style(14, 21, FontWeight.Normal)
+    val promptTint = Color(0xFFE5EDFF)
+    val promptQuestion = style(21, 29, FontWeight.Bold)
     val action = style(16, 22, FontWeight.SemiBold)
 }

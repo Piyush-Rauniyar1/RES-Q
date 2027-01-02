@@ -10,7 +10,15 @@
     <string name="onboarding_start">Get started</string>
     <string name="onboarding_offline">Explore offline</string>
     <string name="nearby_complete_detail">No permissions were requested. You can return to the preview or open the test lab.</string>
-    <string name="onboarding_offline_preview">Offline exploration is outside this preview. Bluetooth settings are unchanged.</string>
+    <string name="unavailable_header">Bluetooth unavailable</string>
+    <string name="unavailable_title">SOS is unavailable</string>
+    <string name="unavailable_message">RESQ needs Bluetooth and nearby device access to send, receive or relay messages.</string>
+    <string name="unavailable_activity">View saved activity</string>
+    <string name="unavailable_records">Browse sample local records</string>
+    <string name="unavailable_notice">The following screens use sample data. No alerts will be sent from this prototype.</string>
+    <string name="unavailable_review">Review Bluetooth access</string>
+    <string name="unavailable_intro">Back to introduction</string>
+    <string name="unavailable_activity_preview">Saved activity is outside this preview. No records have been opened.</string>
     <string name="onboarding_lab">Open test lab</string>
     <string name="onboarding_return">Go back</string>
     <string name="access_back">Back</string>
